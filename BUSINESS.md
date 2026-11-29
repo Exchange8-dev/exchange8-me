@@ -40,7 +40,7 @@
 | Recovery & reconciliation | All-orders state reporting, silent erase, journaled input replay to an identical book |
 | Trade identity | Platform-leased, env-unique trade ids; paired active/passive events per fill |
 | Realtime event publication | MemBus `me.exec` stream for realtime adopters; durable event delivery via outbox → Bus for clearing, data, and downstream triggers |
-| Admin surfaces | Shield policy administration (policy sets, relations, attributes) and declared RFW admin pages for engine and auctions |
+| Admin surfaces | Shield policy administration (policy sets, relations, attributes) and declared SDUI admin pages for engine and auctions |
 
 ### What the service does NOT own (business boundary)
 

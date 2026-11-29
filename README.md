@@ -256,7 +256,7 @@ and clock dependencies, which is what makes replay and unit testing exact.
 
 - The egress stack is wired (per-shard journals → journal writer chunks,
   `MeEvent` drain → outbox-writer batching 1000/5 ms, MemBus fail-soft
-  publisher, RFW pages `engine`/`auctions` mounted); the INBOUND direct
+  publisher, SDUI pages `engine`/`auctions` mounted); the INBOUND direct
   streams (Gateway/OMS/SOR readers over `exchange8::wire`) await the peer
   services' frame senders - the ingest helpers (`ingest_add` / `ingest_cancel`
   / `ingest_modify`) and the shard dispatcher are live, the cross-service

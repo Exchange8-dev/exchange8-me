@@ -15,7 +15,7 @@
 //!   no locks anywhere on the matching path.
 //! - **Outbox writer** - one task batching 1000 events / 5 ms into
 //!   `me.outbox` (DESIGN.md §7 budget); the shell relay (boot 8b) produces.
-//! - **Admin handlers** - the declared RFW data endpoints: the engine book
+//! - **Admin handlers** - the declared SDUI data endpoints: the engine book
 //!   snapshot is read in-process from the shard's engine (no DB round-trip
 //!   - books are memory-resident); auction rows are the durable
 //!   `me.auction` state (RLS-scoped reads). The normative design text
@@ -266,14 +266,14 @@ pub async fn ingest_modify(_state: &AppState, env_id: Uuid, msg: &ModifyOrder) {
 }
 
 // ------------------------------------------------------------------------
-// Admin RFW page handlers (the declared /v1/admin/ui/{engine,auctions})
+// Admin SDUI page handlers (the declared /v1/admin/ui/{engine,auctions})
 // ------------------------------------------------------------------------
-/// The RFW page-definition document (transparent renderer-contract JSON;
+/// The SDUI page-definition document (transparent renderer-contract JSON;
 /// the local auction/engine page builder emits the renderer contract).
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
 #[serde(transparent)]
-pub struct AdminRfwPage(
-    /// The RFW page-definition document.
+pub struct AdminSduiPage(
+    /// The SDUI page-definition document.
     pub serde_json::Value,
 );
 
@@ -281,7 +281,7 @@ pub struct AdminRfwPage(
     get,
     path = "/v1/admin/ui/engine",
     responses(
-        (status = 200, description = "RFW page definition", body = AdminRfwPage),
+        (status = 200, description = "SDUI page definition", body = AdminSduiPage),
         (status = 401, description = "Not authenticated"),
         (status = 403, description = "Forbidden"),
     ),
@@ -289,13 +289,13 @@ pub struct AdminRfwPage(
     tag = "exchange8-admin",
 )]
 
-/// `GET /v1/admin/ui/engine` - the RFW page definition (Dash renders it).
+/// `GET /v1/admin/ui/engine` - the SDUI page definition (Dash renders it).
 /// Gate: the page's declared scope (the `exchange8:order:read` admin
 /// vocabulary; the step-5 mirror admits the platform-admin trio).
 pub async fn admin_ui_engine_page(
     State(state): State<Arc<AppState>>,
     headers: axum::http::HeaderMap,
-) -> Result<Json<AdminRfwPage>, (StatusCode, String)> {
+) -> Result<Json<AdminSduiPage>, (StatusCode, String)> {
     admin_ui_page(&state, &headers, "engine").await
 }
 
@@ -303,28 +303,28 @@ pub async fn admin_ui_engine_page(
     get,
     path = "/v1/admin/ui/auctions",
     responses(
-        (status = 200, description = "RFW page definition", body = AdminRfwPage),
+        (status = 200, description = "SDUI page definition", body = AdminSduiPage),
         (status = 401, description = "Not authenticated"),
         (status = 403, description = "Forbidden"),
     ),
     security(),
     tag = "exchange8-admin",
 )]
-/// `GET /v1/admin/ui/auctions` - the auctions RFW page definition.
+/// `GET /v1/admin/ui/auctions` - the auctions SDUI page definition.
 pub async fn admin_ui_auctions_page(
     State(state): State<Arc<AppState>>,
     headers: axum::http::HeaderMap,
-) -> Result<Json<AdminRfwPage>, (StatusCode, String)> {
+) -> Result<Json<AdminSduiPage>, (StatusCode, String)> {
     admin_ui_page(&state, &headers, "auctions").await
 }
 
 /// Shared page handler: resolve the declared page, gate its scope, render
-/// the RFW JSON (refdata/gateway pattern - 404 for undeclared slugs).
+/// the SDUI JSON (refdata/gateway pattern - 404 for undeclared slugs).
 async fn admin_ui_page(
     state: &AppState,
     headers: &axum::http::HeaderMap,
     slug: &str,
-) -> Result<Json<AdminRfwPage>, (StatusCode, String)> {
+) -> Result<Json<AdminSduiPage>, (StatusCode, String)> {
     let a = sentin8::shell::verify_token(&state.core.config, headers).await?;
     let page = crate::admin_pages::me_pages()
         .into_iter()
@@ -341,11 +341,11 @@ async fn admin_ui_page(
     )
     .await
     .map_err(|_| (StatusCode::FORBIDDEN, "policy deny".into()))?;
-    Ok(Json(AdminRfwPage(page.to_rfw())))
+    Ok(Json(AdminSduiPage(page.to_sdui())))
 }
 
 // ------------------------------------------------------------------------
-// Admin RFW data handlers (the declared engine + auctions endpoints)
+// Admin SDUI data handlers (the declared engine + auctions endpoints)
 // ------------------------------------------------------------------------
 
 /// One instrument row of the engine snapshot table.
@@ -363,7 +363,7 @@ pub struct EngineInstrumentRow {
     pub best_ask: Option<i128>,
 }
 
-/// `POST /v1/admin/engine` - the engine snapshot (RFW table data).
+/// `POST /v1/admin/engine` - the engine snapshot (SDUI table data).
 ///
 /// Read-only: the engine state is read in-process under the shard locks
 /// (books are memory-resident; the RLS pipeline applies because the reader
@@ -452,7 +452,7 @@ pub struct AuctionRow {
     tag = "exchange8-admin",
 )]
 
-/// `POST /v1/admin/auctions` - the durable auction sessions (RFW table
+/// `POST /v1/admin/auctions` - the durable auction sessions (SDUI table
 /// data; RLS-scoped read of `me.auction`).
 pub async fn auctions_snapshot(
     State(state): State<Arc<AppState>>,

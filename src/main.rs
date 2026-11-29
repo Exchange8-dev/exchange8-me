@@ -56,7 +56,7 @@ fn extend_router(
     // Order flow arrives via direct e8-client streams from Gateway/OMS/SOR
     // (design §4.1) - ME mounts NO inbound order HTTP surface. The router
     // carries health (shell), the Shield policy-admin API, and the declared
-    // RFW admin pages + data endpoints.
+    // SDUI admin pages + data endpoints.
 
     app
         // ── Sentin8:Policy admin API (shared implementation;
@@ -110,7 +110,7 @@ fn extend_router(
                 .put(sentin8::shield::admin::put_attribute::<std::sync::Arc<MeState>>)
                 .delete(sentin8::shield::admin::delete_attribute::<std::sync::Arc<MeState>>),
         )
-        // ── Declared RFW admin pages (registration admin_ui: `engine`,
+        // ── Declared SDUI admin pages (registration admin_ui: `engine`,
         // `auctions` - DESIGN.md §4; definitions pure data in
         // admin_pages.rs, data endpoints in me.rs).
         .route(
@@ -122,7 +122,7 @@ fn extend_router(
             axum::routing::get(me::admin_ui_auctions_page),
         )
         .route(
-            // RFW renderer only supports POST - the data endpoints are
+            // SDUI renderer only supports POST - the data endpoints are
             // POST-alias routes per the refdata/gateway pattern.
             "/v1/admin/engine",
             axum::routing::post(me::engine_snapshot),

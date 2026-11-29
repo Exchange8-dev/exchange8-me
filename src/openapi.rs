@@ -52,7 +52,7 @@ crate::openapi::w::me_health,
         sentin8::shell::policy_delete_attribute,
     ),
     components(schemas(
-        crate::me::AdminRfwPage,
+        crate::me::AdminSduiPage,
         crate::me::AuctionRow,
         crate::me::EngineInstrumentRow,
         sentin8::middleware::health::LiveHealth,
@@ -60,7 +60,7 @@ crate::openapi::w::me_health,
     security(),
     tags(
         (name = "me", description = "Exchange8:Me"),
-        (name = "exchange8-admin", description = "Exchange8 admin surface (RFW)"),
+        (name = "exchange8-admin", description = "Exchange8 admin surface (SDUI)"),
         (name = "policy", description = "Shield policy administration (shared surface)"),
     ),
 )]

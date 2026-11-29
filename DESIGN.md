@@ -96,16 +96,16 @@ The binary boots via `sentin8::shell::serve`:
    Valkey disables publishing with a WARN (fail-soft, the exchange still boots).
 3. `with_router(extend_router)` mounts `/v1/health` (shell), the shared
    Shield policy-admin API (`/v1/admin/policy-sets*`, `/v1/admin/relations*`,
-   `/v1/admin/attributes*`), and the declared RFW admin pages
+   `/v1/admin/attributes*`), and the declared SDUI admin pages
    (`GET /v1/admin/ui/engine` + `POST /v1/admin/engine`,
-   `GET /v1/admin/ui/auctions` + `POST /v1/admin/auctions`) - the RFW
+   `GET /v1/admin/ui/auctions` + `POST /v1/admin/auctions`) - the SDUI
    definitions are pure data (`admin_pages.rs`), the data endpoints read
    engine state through the in-process snapshot.
 4. `registration::print` serves `--print-registration`: the `scope-mirror`
    Shield set (actions `exchange8:me:manage` + the engine/auction admin
    vocabulary over the live effective scope set), the `exchange8_me_service`
    PostgreSQL role (RLS-granted, no BYPASSRLS, cross-schema grant only to
-   `refdata.security SELECT`), error codes, RFW admin pages, M2M grant
+   `refdata.security SELECT`), error codes, SDUI admin pages, M2M grant
    workloads, and the `init` SQL for the `me` schema.
 5. State-closure workers - the boot spawns the egress stack around the shard
    plane: the per-shard `ShardJournal`s push chunks to the journal writer
@@ -143,7 +143,7 @@ graph TD
         JWS["journal-writer task → Sentin8:Storage chunks (batched)"]
         AJ["me.audit_journal + pusher → Sys"]
     end
-    ADMIN2["Shield policy-admin handlers + RFW pages + /v1/health"]
+    ADMIN2["Shield policy-admin handlers + SDUI pages + /v1/health"]
     DS --> CO --> DISP2
     REGH --> DISP2
     DISP2 --> QS --> SH2
@@ -210,12 +210,12 @@ sequenceDiagram
     Note over AE: empty book → uncross returns None (no clear price)
 ```
 
-### Request lifecycle - admin / policy surface (RFW pass)
+### Request lifecycle - admin / policy surface (SDUI pass)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Sentin8:Dash (RFW)
+    participant UI as Sentin8:Dash (SDUI)
     participant BFF as Sentin8:BFF
     participant ME as Exchange8:ME admin routes
     participant SHIELD as Shield engine cache
@@ -376,7 +376,7 @@ of its own**; the router mounts health and the Shield admin API only.
 | Upstream services (M2M) | order events (Add / Cancel / Modify / InstrumentStatus / MarketStatus / OrderState) | bearer verify → tenant resolve → Shield (`exchange8:order:write`; manage scope `exchange8:me:manage`) | framed envelopes; `env_id` claim on every message |
 | Upstream services (M2M) | stream reads (me.exec) | `exchange8:order:read` | MemBus stream class consumers (MD mirror, journal batcher) |
 | Admin / Shield | `GET/PUT/DELETE /v1/admin/policy-sets{,/{name},/{name}/test}`, `POST /v1/admin/policy-sets/{enforce,shadow,disable}`, `GET/PUT/DELETE /v1/admin/relations{,/check}`, `GET/PUT/DELETE /v1/admin/attributes` | `exchange8:me:policy:read` / `exchange8:me:policy:write` (also `exchange8:me:manage`, `sentin8:sys:admin`, sys org/env admins via the scope mirror) | shared Shield admin API mount |
-| Admin (declared) | `GET /v1/admin/ui/engine` + `POST /v1/admin/engine`; `GET /v1/admin/ui/auctions` + `POST /v1/admin/auctions` | role `exchange8:me:admin` (admin scopes: `exchange8:order:{read,write}`, `exchange8:auction:{read,write}`, `exchange8:me:policy:{read,write}`) | RFW pages; mount in progress |
+| Admin (declared) | `GET /v1/admin/ui/engine` + `POST /v1/admin/engine`; `GET /v1/admin/ui/auctions` + `POST /v1/admin/auctions` | role `exchange8:me:admin` (admin scopes: `exchange8:order:{read,write}`, `exchange8:auction:{read,write}`, `exchange8:me:policy:{read,write}`) | SDUI pages; mount in progress |
 | Health | `GET /v1/health` | unauthenticated (shell) | liveness for Sentin8:Captain |
 | Out | Bus `POST /v1/produce` | M2M `sentin8:bus:produce` | workloads `exchange8:me`/`me`, plus `sentin8:stat:measure` |
 | Out | Sys `POST /v1/audit` | M2M `sentin8:sys:audit:write` | workload `me-audit` |
@@ -699,7 +699,7 @@ graph TD
   cross-env zero rows - all inside one rolled-back transaction (zero
   residue, hermetic offline skip).
 - **Deliberately not tested here:** platform token verification internals,
-  RFW rendering, Bus/Sys wire formats, and Flutter surfaces - owned by the
+  SDUI rendering, Bus/Sys wire formats, and Flutter surfaces - owned by the
   platform's own suites (covered in the platform testing strategy doc); the
   E2E UI pyramid lives at platform level.
 

@@ -3,21 +3,21 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Exchange8:ME
 // SPDX-License-Identifier: Apache-2.0
 
-//! Exchange8:ME RFW admin page definitions (Dash renders; ME never ships UI code).
+//! Exchange8:ME SDUI admin page definitions (Dash renders; ME never ships UI code).
 //!
 //! Serves the pages the registration declares (`engine`, `auctions`) -
 //! pure data following the sibling `services/refdata/src/admin_ui.rs`
-//! `to_rfw` pattern: definitions are JSON, data endpoints alias the same
-//! handlers (RFW renderer only supports POST for actions).
+//! `to_sdui` pattern: definitions are JSON, data endpoints alias the same
+//! handlers (SDUI renderer only supports POST for actions).
 //!
 //! Design: `services/me/DESIGN.md` §2 (admin lifecycle), §4 (API surface);
 //! icons are Material Icons code points (hex), never names.
 
 use serde_json::{json, Value};
 
-/// One RFW page definition (the shape Dash renders).
+/// One SDUI page definition (the shape Dash renders).
 #[derive(Clone, Debug, PartialEq)]
-pub struct RfwPage {
+pub struct SduiPage {
     /// Route segment: served at /v1/admin/ui/{slug}.
     pub slug: &'static str,
     /// Page title.
@@ -26,13 +26,13 @@ pub struct RfwPage {
     pub icon_hex: &'static str,
     /// Required admin scope (the page's Shield action).
     pub scope: &'static str,
-    /// Sections (RFW blocks: tables, actions).
-    pub sections: Vec<RfwSection>,
+    /// Sections (SDUI blocks: tables, actions).
+    pub sections: Vec<SduiSection>,
 }
 
-/// One RFW section.
+/// One SDUI section.
 #[derive(Clone, Debug, PartialEq)]
-pub enum RfwSection {
+pub enum SduiSection {
     /// Read-only table bound to a resource.
     Table {
         /// Section heading.
@@ -55,14 +55,14 @@ pub enum RfwSection {
     },
 }
 
-impl RfwPage {
-    /// The RFW definition JSON served at `GET /v1/admin/ui/{slug}`.
-    pub fn to_rfw(&self) -> Value {
+impl SduiPage {
+    /// The SDUI definition JSON served at `GET /v1/admin/ui/{slug}`.
+    pub fn to_sdui(&self) -> Value {
         let sections: Vec<Value> = self
             .sections
             .iter()
             .map(|s| match s {
-                RfwSection::Table {
+                SduiSection::Table {
                     heading,
                     resource,
                     columns,
@@ -74,7 +74,7 @@ impl RfwPage {
                         .map(|(k, l)| json!({"key": k, "label": l}))
                         .collect::<Vec<_>>(),
                 }),
-                RfwSection::Action {
+                SduiSection::Action {
                     heading,
                     resource,
                     label,
@@ -100,15 +100,15 @@ impl RfwPage {
     }
 }
 
-/// The ME admin pages - the declared RFW set (`engine`, `auctions`).
-pub fn me_pages() -> Vec<RfwPage> {
+/// The ME admin pages - the declared SDUI set (`engine`, `auctions`).
+pub fn me_pages() -> Vec<SduiPage> {
     vec![
-        RfwPage {
+        SduiPage {
             slug: "engine",
             title: "Matching Engine",
             icon_hex: "0xe8b5",
             scope: "exchange8:order:read",
-            sections: vec![RfwSection::Table {
+            sections: vec![SduiSection::Table {
                 heading: "Instrument books",
                 resource: "engine",
                 columns: vec![
@@ -120,13 +120,13 @@ pub fn me_pages() -> Vec<RfwPage> {
                 ],
             }],
         },
-        RfwPage {
+        SduiPage {
             slug: "auctions",
             title: "Auctions",
             icon_hex: "0xe905",
             scope: "exchange8:auction:read",
             sections: vec![
-                RfwSection::Table {
+                SduiSection::Table {
                     heading: "Auction sessions",
                     resource: "auctions",
                     columns: vec![
@@ -137,7 +137,7 @@ pub fn me_pages() -> Vec<RfwPage> {
                         ("uncross_price", "Uncross price"),
                     ],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "Withdraw session",
                     resource: "auctions",
                     label: "Cancel",
@@ -159,7 +159,7 @@ mod tests {
         let slugs: Vec<&str> = pages.iter().map(|p| p.slug).collect();
         assert_eq!(slugs, vec!["engine", "auctions"]);
         for page in pages {
-            let v = page.to_rfw();
+            let v = page.to_sdui();
             assert_eq!(v["slug"], page.slug);
             // Icons are Material code points - hex strings (the `0x` prefix
             // is the registration payload's spelling, accepted by Dash).
@@ -177,10 +177,10 @@ mod tests {
 
     #[test]
     fn action_resources_are_post_friendly() {
-        // The RFW renderer only supports POST - actions never name PUT/DELETE.
+        // The SDUI renderer only supports POST - actions never name PUT/DELETE.
         for page in me_pages() {
             for s in &page.sections {
-                if let RfwSection::Action { resource, .. } = s {
+                if let SduiSection::Action { resource, .. } = s {
                     assert!(!resource.contains("PUT"));
                     assert!(!resource.contains("DELETE"));
                 }
