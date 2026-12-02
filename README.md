@@ -20,7 +20,7 @@ protection, self-trade prevention, halts, and quotation-only state - and adds
 call auctions (opening / closing / volatility / IPO / reopen / halt) with
 indicative-imbalance publication and maximum-volume uncrossing.
 
-The matching core is a pure Rust library (`services/me/src/engine.rs`): no
+The matching core is an in-process library (`services/me/src/engine.rs`): no
 clock, no allocation dependency on the caller, no database on the hot path.
 The service binary wraps it in the Sentin8 platform shell (`sentin8::shell`):
 axum HTTP/TLS surface, `--print-registration` self-registration, DB pool,
